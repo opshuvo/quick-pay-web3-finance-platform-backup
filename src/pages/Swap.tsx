@@ -74,7 +74,7 @@ function UniswapSwap({ providerTabs }: { providerTabs: ReactNode }) {
   )
   const amountRaw = amountParse.ok ? amountParse.value : undefined
   const amountMessage = amount !== '' && amount !== '.' && !amountParse.ok ? amountParse.message : null
-  const debounced = useDebounced(amountRaw, 500)
+  const debounced = useDebounced(amountRaw, 300)
   const overBalance = amountRaw !== undefined && inTok?.balance !== undefined && amountRaw > inTok.balance
   const quotePending = amountRaw !== undefined && debounced !== amountRaw
   const slippageInvalid = slippageBps > SLIPPAGE_MAX_BPS || slippageBps < 1

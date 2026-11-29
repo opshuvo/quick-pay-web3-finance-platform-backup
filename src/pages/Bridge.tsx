@@ -115,7 +115,7 @@ export default function Bridge() {
     }
   }, [amount, decimals.data])
   const tooManyDecimals = decimals.data !== undefined && (amount.split('.')[1]?.length ?? 0) > decimals.data
-  const debounced = useDebounced(amountRaw?.toString(), 600)
+  const debounced = useDebounced(amountRaw?.toString(), 350)
   const recipientAddress = (recipient || wallet.address) as Address | undefined
   const recipientError = recipient && !isAddress(recipient) ? 'Enter a valid EVM address.' : recipient && recipient.toLowerCase() === zeroAddress ? 'The zero address cannot receive funds.' : null
   const overBalance = amountRaw !== undefined && balance.data !== undefined && amountRaw > balance.data
@@ -380,7 +380,7 @@ export default function Bridge() {
               <Row label="Steps">{needsApproval ? 'Switch network if needed, approve exact amount, deposit' : 'Switch network if needed, deposit'}</Row>
             </div>
             <p className="mt-3 text-xs" style={{ color: 'var(--warn)' }}>Irreversible. {q.provider === 'lifi' ? 'If the transfer cannot be completed, what happens to your funds depends on the bridge LI.FI used for this route.' : 'If Across cannot fill the transfer it is refunded to your address on the source chain.'} Nothing is sent until you confirm in your wallet.</p>
-            <TxProgress stage={run.stage} hash={run.hash} error={run.error} walletText={run.note} successText={run.note ?? 'Deposit confirmed'} />
+            <TxProgress still stage={run.stage} hash={run.hash} error={run.error} walletText={run.note} successText={run.note ?? 'Deposit confirmed'} />
             {run.stage === 'confirming' && run.note && <p className="mt-2 text-xs" style={{ color: 'var(--muted)' }}>{run.note}</p>}
             {run.stage === 'success' || run.unconfirmed ? (
               // An unconfirmed deposit may still complete, so the only action is to close; retrying could bridge twice.

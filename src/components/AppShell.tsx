@@ -40,6 +40,9 @@ function prefetchFromEvent(event: { target: EventTarget }) {
   if (link) prefetchRoute(new URL((link as HTMLAnchorElement).href).pathname)
 }
 
+/** Screens from which the person is likely to open Sent or Received next. */
+const HISTORY_ROUTES = ['/', '/history', '/sent', '/received', '/payments', '/analytics']
+
 export function AppShell() {
   useSegmentedThumb()
   const [more, setMore] = useState(false)
@@ -52,10 +55,12 @@ export function AppShell() {
   // As soon as a wallet is connected the History, Sent and Received first pages are read in the background, so those screens open already filled.
   useEffect(() => {
     if (!wallet.address) return
+    // The All view is always read (History opens filled from anywhere). Sent and Received only where they are likely next, so Send, Swap and Bridge don't pay for them.
     prefetchHistory(queryClient, wallet.address, DEFAULT_FILTERS)
+    if (!HISTORY_ROUTES.includes(location.pathname)) return
     prefetchHistory(queryClient, wallet.address, { ...DEFAULT_FILTERS, direction: 'out', status: 'confirmed' })
     prefetchHistory(queryClient, wallet.address, { ...DEFAULT_FILTERS, direction: 'in', status: 'confirmed' })
-  }, [wallet.address, queryClient])
+  }, [wallet.address, queryClient, location.pathname])
   const moreActive = MORE_GROUPS.some((g) => g.items.some((i) => (i.to === '/' ? location.pathname === '/' : location.pathname === i.to || location.pathname.startsWith(`${i.to}/`))))
 
   return (

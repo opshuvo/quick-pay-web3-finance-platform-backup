@@ -182,11 +182,18 @@ describe('verifyWithRetry', () => {
 describe('bridgeStore.removeBridge', () => {
   test('forgets a reverted deposit and keeps the others', () => {
     const data = new Map<string, string>()
-    ;(globalThis as { localStorage?: unknown }).localStorage = { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v) }
-    const entry = (hash: Hash): StoredBridge => ({ hash, originChainId: 5042, destinationChainId: 1, amount: '1', symbol: 'USDC', createdAt: 1 })
-    saveBridge(ALICE, entry(H1))
-    saveBridge(ALICE, entry(H2))
-    removeBridge(ALICE, H1.toUpperCase())
-    expect(loadBridges(ALICE).map((b) => b.hash)).toEqual([H2])
+    // This stand-in storage must not outlive the test: later test files share the process and read the same global.
+    const previous = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
+    ;(globalThis as { localStorage?: unknown }).localStorage = { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v), removeItem: (k: string) => void data.delete(k) }
+    try {
+      const entry = (hash: Hash): StoredBridge => ({ hash, originChainId: 5042, destinationChainId: 1, amount: '1', symbol: 'USDC', createdAt: 1 })
+      saveBridge(ALICE, entry(H1))
+      saveBridge(ALICE, entry(H2))
+      removeBridge(ALICE, H1.toUpperCase())
+      expect(loadBridges(ALICE).map((b) => b.hash)).toEqual([H2])
+    } finally {
+      if (previous) Object.defineProperty(globalThis, 'localStorage', previous)
+      else delete (globalThis as { localStorage?: unknown }).localStorage
+    }
   })
 })

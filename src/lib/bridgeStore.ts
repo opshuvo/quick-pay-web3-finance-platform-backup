@@ -39,7 +39,7 @@ export function loadBridges(address: string): StoredBridge[] {
 export function saveBridge(address: string, entry: StoredBridge): void {
   try {
     const all = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Record<string, StoredBridge[]>
-    const list = [entry, ...(all[address.toLowerCase()] ?? []).filter((b) => b.hash !== entry.hash)].slice(0, 20)
+    const list = [entry, ...(all[address.toLowerCase()] ?? []).filter((b) => b.hash !== entry.hash)].slice(0, 500)
     localStorage.setItem(KEY, JSON.stringify({ ...all, [address.toLowerCase()]: list }))
   } catch {
     /* storage unavailable: tracking simply will not persist */

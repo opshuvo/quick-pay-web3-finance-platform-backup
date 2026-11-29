@@ -80,7 +80,15 @@ export function BridgeTracker({ item, chains, expanded }: { item: StoredBridge; 
       } catch (error) {
         if (!isServiceDown(error)) throw error
         try {
-          return { source: 'across', status: await acrossApi.status(item.hash) }
+          const status = await acrossApi.status(item.hash)
+          // "Complete" needs the fill read back from the destination chain as successful. A chain this app is not connected to cannot be checked, so it stays "per Across".
+          let destinationVerified: boolean | null = null
+          const fill = status?.status === 'filled' ? status.fillTxnRef : undefined
+          if (fill) {
+            const client = getPublicClient(config, { chainId: item.destinationChainId as never })
+            if (client) destinationVerified = (await client.getTransactionReceipt({ hash: fill as `0x${string}` }).catch(() => null))?.status === 'success'
+          }
+          return { source: 'across', status, destinationVerified }
         } catch (inner) {
           if (inner instanceof ApiError && inner.status === 404) return { source: 'waiting', reason: 'Across has not indexed the deposit yet.' }
           throw inner
@@ -94,7 +102,7 @@ export function BridgeTracker({ item, chains, expanded }: { item: StoredBridge; 
   // A bridge that arrived on Arc: its delivery is read from Arc and listed in History as a bridge, not as a plain receipt.
   const queryClient = useQueryClient()
   const listed = useRef<string | null>(null)
-  const delivered = tracked.data?.source === 'verified' ? (activity?.status === 'filled' && activity.destinationVerified) : tracked.data?.source === 'across' ? tracked.data.status?.status === 'filled' : tracked.data?.source === 'lifi' ? tracked.data.destinationVerified : tracked.data?.source === 'circle' && tracked.data.track.phase === 'delivered' && tracked.data.track.verified
+  const delivered = tracked.data?.source === 'verified' ? (activity?.status === 'filled' && activity.destinationVerified) : tracked.data?.source === 'across' ? tracked.data.status?.status === 'filled' && tracked.data.destinationVerified === true : tracked.data?.source === 'lifi' ? tracked.data.destinationVerified : tracked.data?.source === 'circle' && tracked.data.track.phase === 'delivered' && tracked.data.track.verified
   useEffect(() => {
     if (!delivered || !destHash || !item.wallet || item.destinationChainId !== ARC_CHAIN_ID || listed.current === destHash) return
     listed.current = destHash
@@ -118,7 +126,7 @@ export function BridgeTracker({ item, chains, expanded }: { item: StoredBridge; 
       </div>
       {!tracked.isError && (
         <div className="mt-3">
-          <BridgeFlow from={item.originChainId} to={item.destinationChainId} fromName={chainLabel(chains, item.originChainId)} toName={chainLabel(chains, item.destinationChainId)} state={!tracked.data ? 'idle' : summary.tone === 'success' ? 'done' : summary.tone === 'danger' ? 'failed' : 'active'} />
+          <BridgeFlow amount={item.amount} symbol={item.symbol} from={item.originChainId} to={item.destinationChainId} fromName={chainLabel(chains, item.originChainId)} toName={chainLabel(chains, item.destinationChainId)} state={!tracked.data ? 'idle' : summary.tone === 'success' ? 'done' : summary.tone === 'danger' ? 'failed' : 'active'} />
         </div>
       )}
       {(expanded || !isTerminal(tracked.data)) && !tracked.isError && (

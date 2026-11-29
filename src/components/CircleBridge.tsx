@@ -62,7 +62,7 @@ export function CircleBridge({ onStarted, disabled }: { onStarted: () => void; d
     }
   }, [amount])
   const tooManyDecimals = (amount.split('.')[1]?.length ?? 0) > USDC_DECIMALS
-  const debounced = useDebounced(amountRaw?.toString(), 600)
+  const debounced = useDebounced(amountRaw?.toString(), 350)
   const recipientAddress = (recipient || wallet.address) as Address | undefined
   const recipientError = recipient && !isAddress(recipient) ? 'Enter a valid EVM address.' : recipient && recipient.toLowerCase() === zeroAddress ? 'The zero address cannot receive funds.' : null
   const overBalance = amountRaw !== undefined && balance.data !== undefined && amountRaw > balance.data
@@ -221,7 +221,7 @@ export function CircleBridge({ onStarted, disabled }: { onStarted: () => void; d
               <Row label="Steps">{mode === 'forwarder' ? 'Approve exact amount, burn. Circle then mints.' : `Approve exact amount, burn, then mint on ${to.name} (wallet switches network)`}</Row>
             </div>
             <p className="mt-3 text-xs" style={{ color: 'var(--warn)' }}>Irreversible. USDC is burned on {from.name} and minted on {to.name}. Nothing is sent until you confirm in your wallet.{mode === 'self' ? ' Keep this page open until the mint is done.' : ''}</p>
-            <TxProgress stage={run.stage} hash={run.hash} error={run.error} walletText={run.note} successText={run.note ?? 'Burn confirmed'} />
+            <TxProgress still stage={run.stage} hash={run.hash} error={run.error} walletText={run.note} successText={run.note ?? 'Burn confirmed'} />
             {run.stage === 'confirming' && run.note && <p className="mt-2 text-xs" style={{ color: 'var(--muted)' }}>{run.note}</p>}
             {run.keepClosed || run.stage === 'success' ? (
               <button className="btn btn-primary mt-4 w-full" onClick={() => { setOpen(false); setAmount(''); setRun({ stage: 'idle' }) }}>Close</button>

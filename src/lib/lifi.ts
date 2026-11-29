@@ -3,6 +3,7 @@
  * endpoints and keeps any API key server-side. A LI.FI quote is turned into the same shape the Across quote has, so the
  * Bridge screen, its safety checks and its confirmation flow are shared by both providers.
  */
+import { memoAsync } from '@/lib/memoAsync'
 import { isAddress, type Address, type Hex } from 'viem'
 import { api, ApiError, isBackendMissing } from '@/lib/api'
 import { deriveLifiRoutes, LifiRoutesUnavailable } from '../../shared/lifiRoutes'
@@ -82,14 +83,16 @@ async function backendOrDirect<T>(viaBackend: () => Promise<T>, viaDirect: () =>
   }
 }
 
-export const lifiApi = {
-  chains: (): Promise<LifiChain[]> => {
+const loadLifiChains = memoAsync((): Promise<LifiChain[]> => {
     const map = (list: LifiChainDto[]): LifiChain[] => list.map((c) => ({ chainId: c.id, name: c.name, explorerUrl: c.metamask?.blockExplorerUrls?.[0] ?? '', logoUrl: c.logoURI, diamond: c.diamondAddress }))
     return backendOrDirect(
       async () => map((await api<{ chains: LifiChainDto[] }>('/lifi/chains')).chains),
       async () => map((await directOrThrow<{ chains: LifiChainDto[] }>('/chains', { chainTypes: 'EVM' })).chains),
     )
-  },
+  }, 5 * 60_000)
+
+export const lifiApi = {
+  chains: loadLifiChains,
   routes: (origin: number, destination: number): Promise<AcrossRoute[]> =>
     backendOrDirect(
       () => api<AcrossRoute[]>(`/lifi/routes?fromChain=${origin}&toChain=${destination}`),

@@ -1,3 +1,4 @@
+import { rowStatusLabel } from '@/lib/rowStatus'
 import { createElement, memo } from 'react'
 import { ExternalLink } from 'lucide-react'
 import { CopyButton, StatusBadge } from '@/components/ui'
@@ -6,18 +7,13 @@ import { arcTxUrl } from '@/lib/arc'
 import { formatDateTime, shortAddress, shortHash } from '@/lib/format'
 import type { HistoryRow } from '@/hooks/useHistory'
 
-const STATUS: Record<HistoryRow['status'], { label: string; tone: 'success' | 'warn' | 'danger' }> = {
-  confirmed: { label: 'Confirmed', tone: 'success' },
-  pending: { label: 'Pending', tone: 'warn' },
-  failed: { label: 'Failed', tone: 'danger' },
-}
 
 const Line = memo(function Line({ row, onSelect }: { row: HistoryRow; onSelect: (row: HistoryRow) => void }) {
   const incoming = row.direction === 'in'
   const self = row.direction === 'self'
   const counterparty = incoming ? row.from : row.to
   const amount = rowAmount(row)
-  const status = STATUS[row.status]
+  const status = rowStatusLabel(row)
   return (
     <tr tabIndex={0} onClick={() => onSelect(row)} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onSelect(row))} aria-label={`${rowTitle(row)} ${amount.text} ${amount.symbol}, open details`}>
       <td>

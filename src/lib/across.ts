@@ -2,6 +2,7 @@
  * Across Protocol client. Calls go through the Quick Pay backend (`/api/across/*`), which only
  * forwards an allow-list of Across endpoints and keeps any API key server-side.
  */
+import { memoAsync } from '@/lib/memoAsync'
 import type { Address, Hex } from 'viem'
 import { api as backendApi, ApiError, isBackendMissing } from '@/lib/api'
 
@@ -104,8 +105,10 @@ async function api<T>(path: `/across/${string}`): Promise<T> {
   return body as T
 }
 
+const loadChains = memoAsync(async () => (await api<AcrossChain[]>('/across/swap/chains')).filter((c) => !NON_EVM.has(c.chainId)), 5 * 60_000)
+
 export const acrossApi = {
-  chains: async () => (await api<AcrossChain[]>('/across/swap/chains')).filter((c) => !NON_EVM.has(c.chainId)),
+  chains: loadChains,
   routes: (origin: number, destination: number) => api<AcrossRoute[]>(`/across/available-routes?originChainId=${origin}&destinationChainId=${destination}`),
   quote: (p: { amount: bigint; inputToken: Address; outputToken: Address; origin: number; destination: number; depositor: Address; recipient: Address }) =>
     api<AcrossQuote>(

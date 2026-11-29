@@ -7,13 +7,14 @@ import { isCircleTerminal, type CircleTrack } from '@/lib/circleStatus'
 export type Tracked =
   | { source: 'verified'; activity: ActivityDto }
   | { source: 'waiting'; reason: string }
-  | { source: 'across'; status: DepositStatus | null }
+  /** `destinationVerified`: true = the fill was read back from the destination chain as successful; false = it was read and failed or is missing; null = this app has no connection to that chain, so it cannot be checked. */
+  | { source: 'across'; status: DepositStatus | null; destinationVerified?: boolean | null }
   | { source: 'lifi'; status: LifiStatus | null; destinationVerified: boolean }
   | { source: 'circle'; track: CircleTrack }
 
 export const isTerminal = (t: Tracked | undefined) =>
   t?.source === 'verified' ? (t.activity.status === 'filled' && t.activity.destinationVerified) || t.activity.status === 'expired' || t.activity.status === 'refunded'
-  : t?.source === 'across' ? ['filled', 'expired', 'refunded'].includes(t.status?.status ?? '')
+  : t?.source === 'across' ? ['expired', 'refunded'].includes(t.status?.status ?? '') || (t.status?.status === 'filled' && t.destinationVerified !== false)
   : t?.source === 'circle' ? isCircleTerminal(t.track)
   : t?.source === 'lifi' ? t.status?.status === 'FAILED' || (t.status?.status === 'DONE' && (t.destinationVerified || t.status.substatus === 'REFUNDED'))
   : false
@@ -49,6 +50,7 @@ export function trackedSummary(t: Tracked | undefined): { label: string; tone: '
   }
   if (t.source === 'across') {
     const s = t.status?.status
+    if (s === 'filled' && t.destinationVerified === true) return { label: 'Complete', tone: 'success', steps: [source, { label: 'Relayer filled the transfer', state: 'done' }, { label: 'Delivery verified on destination chain', state: 'done' }] }
     if (s === 'filled') return { label: 'Filled (per Across)', tone: 'warn', steps: [source, { label: 'Relayer filled the transfer', state: 'done' }, { label: 'Destination not independently verified (history service offline)', state: 'active' }] }
     if (s === 'refunded') return { label: 'Refunded', tone: 'neutral', steps: [source, { label: 'Not filled in time', state: 'failed' }, { label: 'Refunded on the source chain', state: 'done' }] }
     if (s === 'expired') return { label: 'Expired', tone: 'danger', steps: [source, { label: 'Not filled before the deadline', state: 'failed' }, { label: 'Refund pending', state: 'active' }] }

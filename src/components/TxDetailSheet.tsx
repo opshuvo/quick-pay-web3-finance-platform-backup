@@ -1,3 +1,4 @@
+import { isBridgeDeparture } from '@/lib/rowStatus'
 import { Link } from 'react-router-dom'
 import { ConfirmSheet } from '@/components/ConfirmSheet'
 import { rowAmount, rowTitle, TYPE_LABEL } from '@/components/TxRow'
@@ -31,7 +32,9 @@ export function TxDetailSheet({ row, onClose }: { row: HistoryRow | null; onClos
             <div className="mt-2">
               {row.status === 'pending' && <StatusBadge tone="warn">Pending · waiting for Arc to confirm</StatusBadge>}
               {row.status === 'failed' && <StatusBadge tone="danger">Failed · did not complete on Arc, no funds moved</StatusBadge>}
-              {row.status === 'confirmed' && <StatusBadge tone="success">{row.local ? 'Confirmed · receipt verified' : `Confirmed · ${formatNumber(row.confirmations)} confirmations`}</StatusBadge>}
+              {row.status === 'confirmed' && isBridgeDeparture(row) && <StatusBadge tone="neutral">Sent · deposit confirmed on Arc</StatusBadge>}
+              {row.status === 'confirmed' && !isBridgeDeparture(row) && <StatusBadge tone="success">{row.local ? 'Confirmed · receipt verified' : `Confirmed · ${formatNumber(row.confirmations)} confirmations`}</StatusBadge>}
+              {row.status === 'confirmed' && isBridgeDeparture(row) && <p className="mt-2 text-xs" style={{ color: 'var(--muted)' }}>Arc confirmed the deposit. Delivery on the other chain is checked from its own transaction on the Bridge page, and only then shown as Complete.</p>}
             </div>
           </div>
           <div className="inner divide-y px-4" style={{ borderColor: 'var(--border)' }}>

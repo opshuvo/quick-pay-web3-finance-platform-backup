@@ -29,8 +29,8 @@ export interface LedgerEntry {
 import { reportPending } from '@/lib/pendingSync'
 
 const KEY = 'quickpay.txledger.v1'
-const MAX_PER_WALLET = 60
-const KEEP_RESOLVED_MS = 14 * 24 * 60 * 60 * 1000
+/** A generous ceiling that only protects the browser's storage. Nothing is dropped by age: a failed payment exists nowhere else. */
+const MAX_PER_WALLET = 1000
 
 type Store = Record<string, LedgerEntry[]>
 let memory: Store | null = null
@@ -76,7 +76,7 @@ export function ledgerAdd(entry: Omit<LedgerEntry, 'status' | 'submittedAt'> & {
   const wallet = norm(entry.wallet)
   const hash = norm(entry.hash)
   const now = Date.now()
-  const current = (store[wallet] ?? []).filter((e) => now - e.submittedAt < KEEP_RESOLVED_MS || e.status === 'pending')
+  const current = store[wallet] ?? []
   const existing = current.find((e) => e.hash === hash)
   const next: LedgerEntry = { ...entry, wallet, hash, to: norm(entry.to), token: norm(entry.token), status: entry.status ?? existing?.status ?? 'pending', submittedAt: existing?.submittedAt ?? entry.submittedAt ?? now }
   store[wallet] = [next, ...current.filter((e) => e.hash !== hash)].slice(0, MAX_PER_WALLET)
@@ -114,7 +114,11 @@ export function ledgerPending(wallet: string): LedgerEntry[] {
 export function resetLedger() {
   memory = null
   try {
-    if (typeof localStorage !== 'undefined') localStorage.removeItem(KEY)
+    if (typeof localStorage !== 'undefined') {
+      // Some storage stand-ins used by other test files have no removeItem, so the key is also emptied.
+      if (typeof localStorage.removeItem === 'function') localStorage.removeItem(KEY)
+      else localStorage.setItem(KEY, '{}')
+    }
   } catch {
     // ignore
   }

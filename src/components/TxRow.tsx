@@ -1,3 +1,4 @@
+import { rowStatusLabel } from '@/lib/rowStatus'
 import { createElement, memo } from 'react'
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ExternalLink, Repeat2, Waypoints, type LucideIcon } from 'lucide-react'
 import { CopyButton, StatusBadge } from '@/components/ui'
@@ -57,7 +58,7 @@ function TxRowBase({ row, onSelect }: { row: HistoryRow; onSelect?: (row: Histor
           <span className="mono hidden md:inline" style={{ color: 'var(--subtle)' }}>{shortHash(row.txHash)}</span>
         </span>
       </span>
-      {row.status === 'confirmed' && <span className="hidden sm:block"><StatusBadge tone="success">Confirmed</StatusBadge></span>}
+      {row.status === 'confirmed' && <span className="hidden sm:block"><StatusBadge tone={rowStatusLabel(row).tone}>{rowStatusLabel(row).label}</StatusBadge></span>}
       <span className="display w-[7.5rem] shrink-0 text-right text-sm font-bold tabular-nums sm:w-32" style={{ color: row.status === 'failed' ? 'var(--subtle)' : incoming ? 'var(--success)' : 'var(--ink)' }}>
         {self || row.status === 'failed' ? '' : incoming ? '+' : '−'}
         {amount.text}

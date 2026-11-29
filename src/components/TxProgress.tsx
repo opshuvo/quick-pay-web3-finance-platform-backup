@@ -15,24 +15,26 @@ interface Props {
   approvalHash?: string
   /** A sanitised line from the original error, for support. */
   detail?: string
+  /** No motion at all: static status marks and no entrance animation (used by the bridge). */
+  still?: boolean
 }
 
 /** Honest transaction status: every state shown here comes from a real wallet or receipt event. */
-export function TxProgress({ stage, hash, error, txUrl, walletText = 'Confirm in your wallet…', successText = 'Confirmed on-chain', step, approvalHash, detail }: Props) {
+export function TxProgress({ stage, hash, error, txUrl, walletText = 'Confirm in your wallet…', successText = 'Confirmed on-chain', step, approvalHash, detail, still = false }: Props) {
   if (stage === 'idle') return null
   const stepText = step === 'approve' ? 'Step 1 of 2: approve exactly this amount in your wallet…' : step === 'pay' && approvalHash ? 'Step 2 of 2: confirm the payment in your wallet…' : walletText
   const approval = approvalHash && txUrl ? <p className="text-xs"><span style={{ color: 'var(--muted)' }}>Approval: </span><ExplorerLink href={txUrl(approvalHash)}>{shortHash(approvalHash)}</ExplorerLink></p> : null
   return (
-    <div role="status" aria-live="polite" className="inner swap-in-up mt-4 p-4">
+    <div role="status" aria-live="polite" className={`inner mt-4 p-4 ${still ? 'bridge-progress' : 'swap-in-up'}`}>
       {stage === 'wallet' && (
-        <div className="fade-slide flex items-center gap-3">
-          <StatusRing state="wallet" />
+        <div className={`${still ? '' : 'fade-slide '}flex items-center gap-3`}>
+          <StatusRing state="wallet" still={still} />
           <div className="min-w-0 space-y-0.5"><p className="text-sm font-semibold">{stepText}</p>{approval}</div>
         </div>
       )}
       {stage === 'confirming' && (
-        <div className="fade-slide flex items-center gap-3">
-          <StatusRing state="pending" />
+        <div className={`${still ? '' : 'fade-slide '}flex items-center gap-3`}>
+          <StatusRing state="pending" still={still} />
           <div className="min-w-0 space-y-0.5">
             <p className="text-sm font-semibold">Pending: waiting for confirmation…</p>
             {hash && <p className="mono truncate text-xs" style={{ color: 'var(--muted)' }}>{shortHash(hash)}</p>}
@@ -41,8 +43,8 @@ export function TxProgress({ stage, hash, error, txUrl, walletText = 'Confirm in
         </div>
       )}
       {stage === 'success' && (
-        <div className="fade-slide flex items-start gap-3">
-          <StatusRing state="success" />
+        <div className={`${still ? '' : 'fade-slide '}flex items-start gap-3`}>
+          <StatusRing state="success" still={still} />
           <div className="min-w-0 space-y-1">
             <p className="text-sm font-semibold" style={{ color: 'var(--success)' }}>{successText}</p>
             {hash && (
@@ -55,8 +57,8 @@ export function TxProgress({ stage, hash, error, txUrl, walletText = 'Confirm in
         </div>
       )}
       {stage === 'error' && (
-        <div className="fade-slide flex items-start gap-3">
-          <StatusRing state="failed" />
+        <div className={`${still ? '' : 'fade-slide '}flex items-start gap-3`}>
+          <StatusRing state="failed" still={still} />
           <div className="min-w-0 space-y-1">
             <p className="text-sm font-semibold" style={{ color: 'var(--danger)' }}>{error ?? 'Something went wrong.'}</p>
             {hash && txUrl && <ExplorerLink href={txUrl(hash)}>View on explorer</ExplorerLink>}
