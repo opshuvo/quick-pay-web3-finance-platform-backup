@@ -63,7 +63,7 @@ async function context(opts: { mobile: boolean; atomic?: boolean }): Promise<Bro
 {
   const ctx = await context({ mobile: true })
   const page = await ctx.newPage()
-  await page.goto(`${BASE}/`, { waitUntil: 'networkidle' })
+  await page.goto(`${BASE}/send`, { waitUntil: 'networkidle' })
   await page.locator('button[aria-label="More pages"]').click()
   await page.waitForTimeout(400)
   check((await page.locator('[role="dialog"] >> text=Batch Payouts').count()) === 1, 'the phone More sheet lists Batch Payouts')

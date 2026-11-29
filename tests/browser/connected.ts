@@ -132,6 +132,8 @@ for (const vp of [{ name: 'phone', width: 390, height: 844, mobile: true }, { na
   }
 
   // Swap: token flip animates and keeps the page stable.
+  // This check is about the Uniswap tab's flip; the Circle tab has its own suite (circle-swap.ts).
+  await page.evaluate(() => localStorage.setItem('quickpay.swap.provider.v1', 'uniswap'))
   await page.goto(`${BASE}/swap`, { waitUntil: 'networkidle' })
   await page.waitForTimeout(800)
   const FLIP = 'button[aria-label="Swap direction"]'

@@ -23,7 +23,7 @@ const SCREENS: [string, RegExp][] = [
   ['/scan', /Scan & Pay/],
   ['/requests', /Payment Requests/],
   ['/history', /Transaction History/],
-  ['/swap', /Trade tokens on Arc Mainnet through Uniswap/],
+  ['/swap', /with Circle's App Kit|through Uniswap/],
   ['/bridge', /Move USDC between Arc and other chains with Across/],
   ['/analytics', /Analytics/],
   ['/contracts', /QuickPayRegistry/],

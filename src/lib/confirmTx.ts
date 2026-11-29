@@ -1,3 +1,4 @@
+import { quickPayRouterAbi } from '@/contracts/quickPayRouterAbi'
 import { isAddressEqual, parseEventLogs, erc20Abi, type Address, type Hash, type Log, type PublicClient, type TransactionReceipt } from 'viem'
 
 /** A message that is safe to show to the user as is. */
@@ -79,5 +80,13 @@ export function receiptHasTransfer(logs: readonly Log[], token: Address, from: A
   const own = logs.filter((l) => l.address.toLowerCase() === token.toLowerCase())
   return parseEventLogs({ abi: erc20Abi, eventName: 'Transfer', logs: own, strict: false }).some(
     (l) => l.args.value === amount && Boolean(l.args.from) && Boolean(l.args.to) && isAddressEqual(l.args.from as Address, from) && isAddressEqual(l.args.to as Address, to),
+  )
+}
+
+/** True when the receipt holds the router's own PaymentSent event for exactly this payer, recipient and amount. */
+export function receiptHasRouterPayment(logs: readonly Log[], router: Address, payer: Address, to: Address, amount: bigint): boolean {
+  const own = logs.filter((l) => l.address.toLowerCase() === router.toLowerCase())
+  return parseEventLogs({ abi: quickPayRouterAbi, eventName: 'PaymentSent', logs: own, strict: false }).some(
+    (l) => l.args.amount === amount && Boolean(l.args.payer) && Boolean(l.args.recipient) && isAddressEqual(l.args.payer as Address, payer) && isAddressEqual(l.args.recipient as Address, to),
   )
 }

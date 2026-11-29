@@ -24,4 +24,16 @@ export const quickPayRouterAbi = [
       { name: 'reference_', type: 'bytes32', indexed: true },
     ],
   },
+  // The router's custom errors, so a failed simulation names the rule that was broken instead of showing a raw selector.
+  { type: 'error', name: 'ZeroAddress', inputs: [] },
+  { type: 'error', name: 'TokenHasNoCode', inputs: [{ name: 'token', type: 'address' }] },
+  { type: 'error', name: 'ZeroAmount', inputs: [] },
+  { type: 'error', name: 'SelfPayment', inputs: [] },
+  { type: 'error', name: 'InvalidRecipient', inputs: [{ name: 'recipient', type: 'address' }] },
+  { type: 'error', name: 'OwnershipRenunciationDisabled', inputs: [] },
+  { type: 'error', name: 'EnforcedPause', inputs: [] },
+  { type: 'error', name: 'ExpectedPause', inputs: [] },
+  { type: 'error', name: 'ReentrancyGuardReentrantCall', inputs: [] },
+  { type: 'error', name: 'OwnableUnauthorizedAccount', inputs: [{ name: 'account', type: 'address' }] },
+  { type: 'error', name: 'SafeERC20FailedOperation', inputs: [{ name: 'token', type: 'address' }] },
 ] as const

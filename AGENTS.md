@@ -127,3 +127,8 @@ All transaction and address links use Arc's official explorer (`https://explorer
 - Institutional look (Stripe and Circle in spirit): navy dark, white light, one blue accent (`--accent`, `--accent-btn` for button fills), Inter for text and JetBrains Mono for addresses. No gradients, glass, blur or glow: surfaces are solid with 1px borders, motion is quiet (fades under 300 ms, bars growing in).
 - All colours are tokens at the top of `src/index.css` (`:root` and `[data-theme='light']`); old names such as `--cyan` and `--glow` map to the accent or a quiet tint. `tests/theme.test.ts` checks contrast in both themes and that buttons and accents stay solid.
 - History uses `TxTable` on wide screens and `TxRow` list on phones (same data).
+
+## Circle App Kit swap
+- Swap page has two tabs: Circle App Kit (default, `src/components/CircleSwap.tsx`, `src/lib/circleSwap.ts`) and the original Uniswap swap (`UniswapSwap` in `src/pages/Swap.tsx`, unchanged). The tab choice is kept in localStorage.
+- Circle swaps run keyless in the browser: no API key, secret or env var is needed or used. On Arc the SDK accepts only USDC, EURC and cirBTC. A swap starts only from the click on the Swap button after a live quote is shown; success needs Arc's receipt to show the output token reaching the wallet.
+- Swaps are recorded in History through the device ledger and the receipt (the server's swap recorder only knows Uniswap's router).

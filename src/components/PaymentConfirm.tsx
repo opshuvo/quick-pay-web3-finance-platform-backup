@@ -1,11 +1,11 @@
-import { useEffect } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { erc20Abi, type Address } from 'viem'
 import { useAccount, usePublicClient } from 'wagmi'
 import { useQuery } from '@tanstack/react-query'
 import { AlertTriangle } from 'lucide-react'
 import { ConfirmSheet } from '@/components/ConfirmSheet'
 import { TxProgress } from '@/components/TxProgress'
-import { Notice, Row, Spinner } from '@/components/ui'
+import { ExplorerLink, Notice, Row, Spinner } from '@/components/ui'
 import { useArcWallet } from '@/hooks/useArcWallet'
 import { useRouter } from '@/hooks/useRouter'
 import { useSendUsdc } from '@/hooks/useSendUsdc'
@@ -16,6 +16,7 @@ import { retryDelay } from '@/lib/arcRpc'
 import { arcFeeParams, gasCostToUsdc } from '@/lib/fees'
 import { displayUsdc, shortAddress } from '@/lib/format'
 import { isUsdcToken, type PayTokenInfo } from '@/lib/payTokens'
+import { findPendingDuplicate, onLedgerChange } from '@/lib/txLedger'
 
 interface Props {
   open: boolean
@@ -71,6 +72,16 @@ export function PaymentConfirm({ open, onClose, to, amount, title = 'Review paym
     if (!open) reset()
   }, [open, reset])
 
+  // The same payment already submitted from this device and still pending: sending it again could pay twice, so it needs a deliberate choice.
+  const tokenAddress = token?.address ?? ARC_USDC
+  const pendingHash = useSyncExternalStore(
+    (listener) => onLedgerChange(listener),
+    () => (address ? (findPendingDuplicate(address, to, tokenAddress, amount.toString())?.hash ?? '') : ''),
+    () => '',
+  )
+  const [sendAgain, setSendAgain] = useState('')
+  const duplicateHeld = Boolean(pendingHash) && sendAgain !== pendingHash
+
   const balance = tokenBalance
   // Gas on Arc is always paid in USDC. For USDC the fee comes out of the same balance as the amount; for another token it is a separate USDC check.
   const total = fee.data && isUsdc ? amount + fee.data.usdc : undefined
@@ -79,7 +90,7 @@ export function PaymentConfirm({ open, onClose, to, amount, title = 'Review paym
   const done = state.stage === 'success'
   // With a Quick Pay contract configured, a payment waits until it is verified instead of silently going direct.
   const routerHeld = routerLoading || routerProblem === 'unreachable'
-  const canConfirm = wallet.onArc && fee.isSuccess && !insufficient && !gasShort && !busy && !done && balance !== undefined && !routerHeld
+  const canConfirm = wallet.onArc && fee.isSuccess && !insufficient && !gasShort && !busy && !done && balance !== undefined && !routerHeld && !duplicateHeld
 
   return (
     <ConfirmSheet open={open} onClose={onClose} title={title} locked={busy}>
@@ -116,7 +127,17 @@ export function PaymentConfirm({ open, onClose, to, amount, title = 'Review paym
         </p>
       </div>
 
-      <TxProgress stage={state.stage} hash={state.hash} error={state.error} txUrl={arcTxUrl} />
+      {duplicateHeld && !busy && !done && (
+        <div className="mt-3 space-y-2">
+          <Notice tone="warn">
+            You already sent this exact payment ({symbol} {displayUsdc(amount)} to this address) and Arc has not settled it yet. Sending it again could pay twice.{' '}
+            <ExplorerLink href={arcTxUrl(pendingHash)}>Check the earlier payment</ExplorerLink>
+          </Notice>
+          <button type="button" className="btn btn-ghost w-full" onClick={() => setSendAgain(pendingHash)}>It did not go through, send it again</button>
+        </div>
+      )}
+
+      <TxProgress stage={state.stage} hash={state.hash} error={state.error} txUrl={arcTxUrl} step={state.step} approvalHash={state.approvalHash} detail={state.detail} />
 
       {done ? (
         <button className="btn btn-primary mt-4 w-full" onClick={onClose}>Done</button>

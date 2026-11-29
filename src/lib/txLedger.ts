@@ -119,3 +119,13 @@ export function resetLedger() {
     // ignore
   }
 }
+
+/**
+ * A payment of the same token and amount to the same address that this device already submitted and Arc has not settled yet.
+ * Sending it again while it is pending is how a retry turns into a double payment, so callers ask before allowing it.
+ */
+export function findPendingDuplicate(wallet: string, to: string, token: string, amount: string, now = Date.now(), windowMs = 30 * 60 * 1000): LedgerEntry | undefined {
+  return ledgerFor(wallet).find(
+    (e) => e.status === 'pending' && e.kind === 'send' && e.to.toLowerCase() === to.toLowerCase() && e.token.toLowerCase() === token.toLowerCase() && e.amount === amount && now - e.submittedAt <= windowMs,
+  )
+}

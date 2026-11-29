@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react'
 import { erc20Abi, type Address } from 'viem'
 import { usePublicClient, useReadContract, useWalletClient } from 'wagmi'
 import { useQuery } from '@tanstack/react-query'
@@ -31,7 +31,8 @@ import { QUOTE_TTL_MS } from '@/lib/uniswap/apiValidate'
 const GAS_RESERVE = 20_000n
 const UNREACHABLE: UniswapStatus = { configured: false, chainSupported: null, routerVerified: null, protocols: [], message: 'The Quick Pay backend is not reachable from here, so the Uniswap Trading API is not used.' }
 
-export default function Swap() {
+/** The existing Uniswap swap, unchanged. `providerTabs` is the Circle / Uniswap switch shown under the page title. */
+function UniswapSwap({ providerTabs }: { providerTabs: ReactNode }) {
   const wallet = useArcWallet()
   const publicClient = usePublicClient({ chainId: ARC_CHAIN_ID })
   const { data: walletClient } = useWalletClient({ chainId: ARC_CHAIN_ID })
@@ -183,6 +184,7 @@ export default function Swap() {
     <div className="mx-auto max-w-lg space-y-6">
       <div>
         <PageHeader title="Swap" subtitle="Trade tokens on Arc Mainnet through Uniswap. Quotes, routes and balances are live; nothing is estimated or assumed." />
+        {providerTabs}
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-2 rounded-full border py-1 pl-1.5 pr-3 text-xs font-semibold" style={{ borderColor: 'var(--border)', background: 'var(--surface-muted)', color: 'var(--ink-2)' }}>
             <span className="chain-badge" style={{ width: 20, height: 20 }} role="img" aria-label="Arc logo"><NetworkArc variant="branded" size={20} /></span>
@@ -323,5 +325,46 @@ export default function Swap() {
         onRetrySave={(hash) => void exec.retrySave(hash)}
       />
     </div>
+  )
+}
+
+const CircleSwap = lazy(() => import('@/components/CircleSwap'))
+type Provider = 'circle' | 'uniswap'
+const PROVIDER_KEY = 'quickpay.swap.provider.v1'
+const readProvider = (): Provider => {
+  try {
+    return localStorage.getItem(PROVIDER_KEY) === 'uniswap' ? 'uniswap' : 'circle'
+  } catch {
+    return 'circle'
+  }
+}
+
+/** Swap with Circle's App Kit (default) or with Uniswap directly. Each keeps its own live quotes and wallet-signed transactions. */
+export default function Swap() {
+  const [provider, setProvider] = useState<Provider>(readProvider)
+  const choose = (next: Provider) => {
+    setProvider(next)
+    try {
+      localStorage.setItem(PROVIDER_KEY, next)
+    } catch {
+      // The choice just is not remembered.
+    }
+  }
+  const tabs = (
+    <div className="segmented mb-3" role="tablist" aria-label="Swap provider">
+      {([['circle', 'Circle App Kit', true], ['uniswap', 'Uniswap', false]] as const).map(([id, label, logo]) => (
+        <button key={id} type="button" role="tab" aria-selected={provider === id} className="seg-item inline-flex items-center justify-center gap-2" onClick={() => choose(id)}>
+          {logo && <img src="/brand/circle.svg" alt="" width={18} height={18} className="size-[18px] rounded-md" />}
+          {label}
+        </button>
+      ))}
+    </div>
+  )
+  return provider === 'circle' ? (
+    <Suspense fallback={<div className="mx-auto max-w-lg space-y-6"><Skeleton className="h-96" /></div>}>
+      <CircleSwap providerTabs={tabs} />
+    </Suspense>
+  ) : (
+    <UniswapSwap providerTabs={tabs} />
   )
 }

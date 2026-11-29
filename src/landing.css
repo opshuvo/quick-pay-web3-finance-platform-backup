@@ -171,6 +171,6 @@
 
 /* Comfortable touch targets in the footer on phones and tablets */
 @media (pointer: coarse) {
-  .ln-footer li a, .ln-nav a { min-height: 2.75rem; padding-inline: 0.6rem; margin-inline: -0.6rem; }
+  .ln-footer li a, .ln-nav a { min-height: 2.75rem; min-width: 2.75rem; padding-inline: 0.6rem; margin-inline: -0.6rem; }
   .ln-footer ul { gap: 0.15rem; }
 }
